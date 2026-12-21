@@ -6,7 +6,7 @@ import * as shared from "../shared/cashOffer";
 const valid = () => ({
   streetAddress: "123 Main St", city: "Irvine", state: "CA", zipCode: "92618",
   propertyType: "Condo", propertyCondition: "Fair (needs some repairs)", timeline: "As soon as possible",
-  reasonSelling: "Relocating", lotSize: "6,000 sq ft or under", isHomeowner: true,
+  reasonSelling: "Relocating", lotSize: "6,000 to 10,000 sq ft", isHomeowner: true,
   firstName: "Test", phone: "(949) 555-0142", consent: true,
   requestId: crypto.randomUUID(), website: "", utm: { utm_source: "meta" },
 });
@@ -73,5 +73,19 @@ describe("submit-cash-offer", () => {
     expect(server.timelines).toEqual([...shared.cashOfferTimelines]);
     expect(server.reasonsSelling).toEqual([...shared.cashOfferReasonsSelling]);
     expect(server.lotSizes).toEqual([...shared.cashOfferLotSizes]);
+    expect(server.eligiblePropertyTypes).toEqual([...shared.cashOfferEligiblePropertyTypes]);
+  });
+
+  it("accepts only single-family homes and condos, and only the current lot sizes", async () => {
+    for (const propertyType of ["Single Family Home", "Condo"]) {
+      expect((await call({ ...valid(), propertyType }, `198.51.100.${propertyType.length}`)).statusCode).toBe(200);
+    }
+    for (const propertyType of ["Townhouse", "Multi-Family (2-4 units)", "Mobile / Manufactured Home", "Commercial Property"]) {
+      expect((await call({ ...valid(), propertyType }, "198.51.100.50")).statusCode).toBe(400);
+    }
+    for (const lotSize of ["6,000 sq ft or under", "7,000–10,000 sq ft", "10,000+ sq ft", "6K to 10K sq ft"]) {
+      expect((await call({ ...valid(), lotSize }, "198.51.100.60")).statusCode).toBe(400);
+    }
+    expect((await call({ ...valid(), lotSize: "Not sure" }, "198.51.100.70")).statusCode).toBe(200);
   });
 });

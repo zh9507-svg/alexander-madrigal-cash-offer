@@ -6,13 +6,14 @@ import { loadGoogleMapsPlaces } from "@/lib/googleMaps";
 type Field = "streetAddress" | "city" | "zipCode" | "propertyType" | "propertyCondition" | "timeline" | "reasonSelling" | "lotSize" | "isHomeowner" | "firstName" | "phone" | "consent";
 type FormValues = Record<Exclude<Field, "consent">, string> & { consent: boolean };
 const initialValues: FormValues = { streetAddress: "", city: "", zipCode: "", propertyType: "", propertyCondition: "", timeline: "", reasonSelling: "", lotSize: "", isHomeowner: "", firstName: "", phone: "", consent: false };
-import { cashOfferLotSizes as lotSizes, cashOfferPropertyConditions as conditions, cashOfferPropertyTypes as propertyTypes, cashOfferReasonsSelling as reasons, cashOfferTimelines as timelines } from "@shared/cashOffer";
+import { cashOfferEligiblePropertyTypes as eligiblePropertyTypes, cashOfferLotSizes as lotSizes, cashOfferPropertyConditions as conditions, cashOfferPropertyTypes as propertyTypes, cashOfferReasonsSelling as reasons, cashOfferTimelines as timelines } from "@shared/cashOffer";
 
 export default function CashOfferForm() {
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [ineligible, setIneligible] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [requestId, setRequestId] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
@@ -90,6 +91,10 @@ export default function CashOfferForm() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (step === 1 && values.propertyType && !(eligiblePropertyTypes as readonly string[]).includes(values.propertyType)) {
+      setIneligible(true);
+      return;
+    }
     if (!validate()) return;
     if (step < 2) {
       setStep(step + 1);
@@ -141,6 +146,10 @@ export default function CashOfferForm() {
   function yesNo(field: "isHomeowner", label: string) {
     return <fieldset className="form-field choice-field"><legend>{label} <span className="required-star">*</span></legend><div className="binary-options">{["yes", "no"].map(answer => <label className={values[field] === answer ? "is-selected" : ""} key={answer}><input type="radio" name={field} value={answer} checked={values[field] === answer} onChange={() => update(field, answer)} aria-invalid={!!errors[field]} aria-describedby={errors[field] ? `${field}-error` : undefined} /><span>{answer === "yes" ? "Yes" : "No"}</span>{values[field] === answer && <Check size={14} />}</label>)}</div>{errors[field] && <p className="field-error" id={`${field}-error`}>{errors[field]}</p>}</fieldset>;
   }
+
+  if (ineligible) return <div id="cash-offer-form" className="offer-card" tabIndex={-1}>
+    <div className="success-state" role="status"><div className="success-icon"><CheckCircle2 size={34} strokeWidth={1.5} /></div><p className="eyebrow">Thank you for your interest</p><h2 ref={headingRef} tabIndex={-1}>We appreciate you reaching out.</h2><p>We’re currently only looking to purchase single-family homes and condos, so we’re unable to move forward with this property.</p><small>Thank you for considering us, and we wish you the best with your property.</small></div>
+  </div>;
 
   return <div id="cash-offer-form" className="offer-card" tabIndex={-1}>
     {submitted ? <div className="success-state" role="status"><div className="success-icon"><CheckCircle2 size={34} strokeWidth={1.5} /></div><p className="eyebrow">Request received</p><h2 ref={headingRef} tabIndex={-1}>Thank you, {values.firstName}.</h2><p>Your property details have been sent to Alexander. The next step is a review of your home and a conversation about your options.</p><div className="success-summary"><Home size={16} /><span>{values.streetAddress}, {values.city}, CA {values.zipCode}</span></div><small>Submitting a request does not commit you to selling. Any offer and its terms will be provided in writing.</small></div> : <>

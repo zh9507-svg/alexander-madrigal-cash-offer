@@ -9,6 +9,8 @@ export const cashOfferPropertyTypes = [
   "Commercial Property",
 ] as const;
 
+export const cashOfferEligiblePropertyTypes = ["Single Family Home", "Condo"] as const;
+
 export const cashOfferPropertyConditions = [
   "Excellent (move-in ready)",
   "Good (minor cosmetic updates needed)",
@@ -37,9 +39,10 @@ export const cashOfferReasonsSelling = [
 ] as const;
 
 export const cashOfferLotSizes = [
-  "6,000 sq ft or under",
-  "7,000–10,000 sq ft",
-  "10,000+ sq ft",
+  "6,000 sq ft or less",
+  "6,000 to 10,000 sq ft",
+  "10,000 sq ft or more",
+  "Not sure",
 ] as const;
 
 /** Returns US phone digits after removing commonly used phone punctuation. */
@@ -76,7 +79,7 @@ export const cashOfferSchema = z
     city: z.string().min(2).max(100),
     state: z.literal("CA"),
     zipCode: z.string().regex(/^\d{5}$/, "Enter a 5-digit ZIP code"),
-    propertyType: z.enum(cashOfferPropertyTypes),
+    propertyType: z.enum(cashOfferEligiblePropertyTypes),
     propertyCondition: z.enum(cashOfferPropertyConditions),
     timeline: z.enum(cashOfferTimelines),
     reasonSelling: z.enum(cashOfferReasonsSelling),
